@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>イオン式タイピングゲーム</title>
+<style>
+body { font-family: sans-serif; text-align: center; background: #f4f6f8; }
+#game { margin-top: 30px; }
+#question { font-size: 2em; margin: 20px; }
+input { font-size: 1.5em; padding: 5px; width: 150px; }
+#score, #timer { font-size: 1.2em; margin: 10px; }
+button { font-size: 1.1em; padding: 8px 12px; margin: 5px; }
+#startScreen { margin-top: 80px; }
+#chargeButtons { margin-top: 10px; }
+</style>
+</head>
+<body>
+<h1>イオン式タイピングゲーム</h1>
+
+<div id="startScreen">
+  <button type="button" id="startBtn">スタート</button><br>
+  <label>
+    <input type="checkbox" id="ignoreWidth" checked>
+    全角・半角を区別しない
+  </label>
+</div>
+
+<div id="game" style="display:none;">
+  <div id="timer">時間: 0</div>
+  <div id="score">正解数: 0</div>
+  <div id="question"></div>
+
+  <div>
+    <input type="text" id="answer" placeholder="例: Na, SO4">
+  </div>
+
+  <div id="chargeButtons">
+    <div>価数を選択：</div>
+    <button onclick="setCharge('+')">+</button>
+    <button onclick="setCharge('2+')">2+</button>
+    <button onclick="setCharge('3+')">3+</button>
+    <button onclick="setCharge('-')">-</button>
+    <button onclick="setCharge('2-')">2-</button>
+    <button onclick="setCharge('3-')">3-</button>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+const originalIons = [
+  {name: "水素", base: "H", charge: "+"},
+  {name: "カリウム", base: "K", charge: "+"},
+  {name: "ナトリウム", base: "Na", charge: "+"},
+  {name: "銀", base: "Ag", charge: "+"},
+  {name: "銅", base: "Cu", charge: "2+"},
+  {name: "亜鉛", base: "Zn", charge: "2+"},
+  {name: "鉄", base: "Fe", charge: "2+"},
+  {name: "カルシウム", base: "Ca", charge: "2+"},
+  {name: "バリウム", base: "Ba", charge: "2+"},
+  {name: "マグネシウム", base: "Mg", charge: "2+"},
+  {name: "塩化物", base: "Cl", charge: "-"},
+  {name: "水酸化物", base: "OH", charge: "-"},
+  {name: "硫化物", base: "S", charge: "2-"},
+  {name: "硫酸", base: "SO4", charge: "2-"},
+  {name: "硝酸", base: "NO3", charge: "-"},
+  {name: "アンモニウム", base: "NH4", charge: "+"},
+  {name: "炭酸", base: "CO3", charge: "2-"},
+  {name: "酸化物", base: "O", charge: "2-"}
+];
+
+let ions = [];
+let totalQuestions = originalIons.length;
+let currentNumber = 0;
+let current;
+let score = 0;
+let time = 0;
+let timerId = null;
+let selectedCharge = "";
+
+const questionEl = document.getElementById("question");
+const answerEl = document.getElementById("answer");
+const scoreEl = document.getElementById("score");
+const progressEl = document.createElement("div");
+progressEl.id = "progress";
+document.getElementById("game").insertBefore(progressEl, questionEl);
+const timerEl = document.getElementById("timer");
+const gameEl = document.getElementById("game");
+const startScreen = document.getElementById("startScreen");
+const startBtn = document.getElementById("startBtn");
+
+startBtn.addEventListener("click", startGame);
+
+window.setCharge = function(charge) {
+  selectedCharge = charge;
+  checkAnswer();
+}
+
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+}
+
+function normalize(str) {
+  return str.toLowerCase().replace(/\s/g, "");
+}
+
+function newQuestion() {
+  currentNumber++;
+  progressEl.textContent = `問題 ${currentNumber} / ${totalQuestions}`;
+  if(ions.length === 0) {
+    endGame();
+    return;
+  }
+  current = ions.pop();
+  selectedCharge = "";
+  questionEl.textContent = current.name + "イオン";
+}
+
+answerEl.addEventListener("input", checkAnswer);
+
+function checkAnswer() {
+  const inputBase = normalize(answerEl.value);
+  const correctBase = normalize(current.base);
+
+  if(inputBase === correctBase && selectedCharge === current.charge) {
+    score++;
+    scoreEl.textContent = "正解数: " + score;
+    answerEl.value = "";
+    selectedCharge = "";
+    newQuestion();
+  }
+}
+
+function countup() {
+  time++;
+  timerEl.textContent = "時間: " + time;
+}
+
+function startGame() {
+  currentNumber = 0;
+  ions = [...originalIons];
+  shuffle(ions);
+
+  score = 0;
+  time = 0;
+
+  scoreEl.textContent = "正解数: 0";
+  timerEl.textContent = "時間: 0";
+
+  startScreen.style.display = "none";
+  gameEl.style.display = "block";
+
+  answerEl.value = "";
+  answerEl.focus();
+
+  newQuestion();
+
+  timerId = setInterval(countup, 1000);
+}
+
+function endGame() {
+  clearInterval(timerId);
+  alert("クリア！タイム: " + time + "秒");
+  gameEl.style.display = "none";
+  startScreen.style.display = "block";
+}
+
+});
+</script>
+</body>
+</html>
